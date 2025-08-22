@@ -131,7 +131,7 @@ export async function getUserByEmail(email: string): Promise<User> {
 }
 
 // RAG 쿼리
-export async function queryRAG(query: string, productId?: string): Promise<any> {
+export async function queryRAG(query: string, productId?: string): Promise<{response: string, sources?: unknown[]}> {
   const response = await fetch(`${API_BASE_URL}/rag/query`, {
     method: 'POST',
     headers: {

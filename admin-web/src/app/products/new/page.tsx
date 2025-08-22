@@ -43,8 +43,29 @@ export default function ProductRegistrationPage() {
   };
 
   const processPdfFile = async (file: File, productId: string, documentType: string) => {
+    console.log('Processing PDF:', {
+      fileName: file.name,
+      fileType: file.type,
+      fileSize: file.size,
+      productId,
+      documentType
+    });
+    
+    // 파일 유효성 검사
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      throw new Error('PDF 파일만 업로드 가능합니다.');
+    }
+    
+    if (file.size === 0) {
+      throw new Error('파일이 비어있습니다.');
+    }
+    
+    if (file.size > 50 * 1024 * 1024) { // 50MB 제한
+      throw new Error('파일 크기는 50MB를 초과할 수 없습니다.');
+    }
+    
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', file, file.name);
     formData.append('productId', productId);
     formData.append('documentType', documentType);
 
@@ -53,6 +74,12 @@ export default function ProductRegistrationPage() {
         method: 'POST',
         body: formData,
       });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error(`HTTP ${response.status} 오류:`, errorText);
+        throw new Error(`HTTP ${response.status}: ${response.statusText} - ${errorText}`);
+      }
 
       const result = await response.json();
       
@@ -64,6 +91,7 @@ export default function ProductRegistrationPage() {
       }
     } catch (error) {
       console.error(`${documentType} 처리 오류:`, error);
+      console.error('PDF 처리 전체 오류 객체:', error);
       throw error;
     }
   };
@@ -112,6 +140,11 @@ export default function ProductRegistrationPage() {
         body: formDataToSend,
       });
 
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`HTTP ${response.status}: ${response.statusText}\n응답: ${errorText}`);
+      }
+
       const result = await response.json();
       
       if (!result.success) {
@@ -148,7 +181,23 @@ export default function ProductRegistrationPage() {
 
     } catch (error) {
       console.error('상품 등록 실패:', error);
-      alert(`상품 등록 중 오류가 발생했습니다: ${error instanceof Error ? error.message : '알 수 없는 오류'}`);
+      
+      // 더 자세한 오류 정보 표시
+      let errorMessage = '상품 등록 중 오류가 발생했습니다.';
+      if (error instanceof Error) {
+        errorMessage += '\n\n오류 내용: ' + error.message;
+      }
+      
+      // Response 오류 정보 추가
+      if (error.response) {
+        errorMessage += '\n\nHTTP 상태: ' + error.response.status;
+        if (error.response.data) {
+          errorMessage += '\n응답 내용: ' + JSON.stringify(error.response.data);
+        }
+      }
+      
+      alert(errorMessage);
+      console.error('전체 오류 객체:', error);
     } finally {
       setIsProcessing(false);
       setProcessingStatus('');
@@ -202,7 +251,7 @@ export default function ProductRegistrationPage() {
                       onChange={handleInputChange}
                       required
                       disabled={isProcessing}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
                       placeholder="예: 실비보험 플러스"
                     />
                   </div>
@@ -216,14 +265,18 @@ export default function ProductRegistrationPage() {
                       onChange={handleInputChange}
                       required
                       disabled={isProcessing}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
                     >
                       <option value="">카테고리 선택</option>
-                      <option value="생명보험">생명보험</option>
+                      <option value="자동차보험">자동차보험</option>
                       <option value="건강보험">건강보험</option>
+                      <option value="임산부보험">임산부보험</option>
+                      <option value="어린이보험">어린이보험</option>
+                      <option value="펫보험">펫보험</option>
+                      <option value="암보험">암보험</option>
+                      <option value="화재보험">화재보험</option>
                       <option value="연금보험">연금보험</option>
-                      <option value="상해보험">상해보험</option>
-                      <option value="특약">특약</option>
+                      <option value="실손의료비보험">실손의료비보험</option>
                     </select>
                   </div>
                   <div>
@@ -236,7 +289,7 @@ export default function ProductRegistrationPage() {
                       value={formData.expectedMonthlyPremium}
                       onChange={handleInputChange}
                       disabled={isProcessing}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
                       placeholder="45000"
                     />
                   </div>
@@ -250,7 +303,7 @@ export default function ProductRegistrationPage() {
                       value={formData.tags}
                       onChange={handleInputChange}
                       disabled={isProcessing}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
                       placeholder="인기, 추천, 신상품"
                     />
                   </div>
@@ -264,7 +317,7 @@ export default function ProductRegistrationPage() {
                       value={formData.minAge}
                       onChange={handleInputChange}
                       disabled={isProcessing}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
                       placeholder="20"
                     />
                   </div>
@@ -278,7 +331,7 @@ export default function ProductRegistrationPage() {
                       value={formData.maxAge}
                       onChange={handleInputChange}
                       disabled={isProcessing}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
                       placeholder="65"
                     />
                   </div>
@@ -299,7 +352,7 @@ export default function ProductRegistrationPage() {
                       onChange={handleInputChange}
                       rows={3}
                       disabled={isProcessing}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
                       placeholder="상품의 핵심 특징을 간단히 설명하세요"
                     />
                   </div>
@@ -313,7 +366,7 @@ export default function ProductRegistrationPage() {
                       onChange={handleInputChange}
                       rows={5}
                       disabled={isProcessing}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
                       placeholder="상품에 대한 자세한 설명을 입력하세요"
                     />
                   </div>
@@ -335,7 +388,7 @@ export default function ProductRegistrationPage() {
                       onChange={handleFileChange}
                       required
                       disabled={isProcessing}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
                     />
                     <p className="text-xs text-gray-500 mt-1">
                       상품 설명서 PDF 파일을 첨부하세요. (최대 10MB) - Upstage Document Parse API로 청킹됩니다.
@@ -352,7 +405,7 @@ export default function ProductRegistrationPage() {
                       onChange={handleFileChange}
                       required
                       disabled={isProcessing}
-                      className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                      className="w-full border border-gray-300 rounded-md px-3 py-2 text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500"
                     />
                     <p className="text-xs text-gray-500 mt-1">
                       상품 약관 PDF 파일을 첨부하세요. (최대 10MB) - Upstage Document Parse API로 청킹됩니다.

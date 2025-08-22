@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { fetchProducts, Product } from "../../lib/api";
+import { fetchProducts, Product, deleteProduct } from "../../lib/api";
 
 export default function ProductListPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -49,6 +49,22 @@ export default function ProductListPage() {
     return new Intl.NumberFormat('ko-KR').format(premium) + '원';
   };
 
+  const handleDeleteProduct = async (productId: string, productName: string) => {
+    if (!confirm(`정말로 "${productName}" 상품을 삭제하시겠습니까?\n\n이 작업은 되돌릴 수 없으며, 관련된 모든 데이터(문서, 신청내역 등)가 함께 삭제됩니다.`)) {
+      return;
+    }
+
+    try {
+      await deleteProduct(productId);
+      alert('상품이 성공적으로 삭제되었습니다.');
+      // 목록 새로고침
+      loadProducts();
+    } catch (error) {
+      console.error('상품 삭제 실패:', error);
+      alert(`상품 삭제 중 오류가 발생했습니다: ${error instanceof Error ? error.message : '알 수 없는 오류'}`);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -80,15 +96,15 @@ export default function ProductListPage() {
     <div className="min-h-screen bg-gray-50">
       {/* 헤더 */}
       <header className="bg-white shadow">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
+        <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center py-4 sm:py-6 gap-4">
             <div className="flex items-center space-x-4">
               <Link href="/" className="text-sm text-blue-600 hover:text-blue-500">← 대시보드</Link>
-              <h1 className="text-2xl font-bold text-gray-900">상품 관리</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900">상품 관리</h1>
             </div>
-            <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-600">admin@aicc.com</span>
-              <Link href="/login" className="text-sm text-blue-600 hover:text-blue-500">로그아웃</Link>
+            <div className="flex items-center space-x-4 text-sm">
+              <span className="text-gray-600 hidden sm:inline">admin@aicc.com</span>
+              <Link href="/login" className="text-blue-600 hover:text-blue-500">로그아웃</Link>
             </div>
           </div>
         </div>
@@ -98,12 +114,12 @@ export default function ProductListPage() {
         <div className="px-4 py-6 sm:px-0">
           {/* 상품 관리 섹션 */}
           <div className="bg-white shadow rounded-lg overflow-hidden mb-6">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <div className="flex justify-between items-center">
+            <div className="px-4 sm:px-6 py-4 border-b border-gray-200">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <h2 className="text-lg font-medium text-gray-900">상품 관리</h2>
-                <div className="flex space-x-2">
-                  <Link href="/products" className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 text-sm font-medium">상품 목록</Link>
-                  <Link href="/products/new" className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 text-sm font-medium">+ 새 상품 등록</Link>
+                <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 w-full sm:w-auto">
+                  <Link href="/products" className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 text-sm font-medium text-center">상품 목록</Link>
+                  <Link href="/products/new" className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 text-sm font-medium text-center">+ 새 상품 등록</Link>
                 </div>
               </div>
             </div>
@@ -160,7 +176,10 @@ export default function ProductListPage() {
                             >
                               상세보기
                             </Link>
-                            <button className="text-red-600 hover:text-red-900">
+                            <button 
+                              onClick={() => handleDeleteProduct(product.id, product.name)}
+                              className="text-red-600 hover:text-red-900"
+                            >
                               삭제
                             </button>
                           </div>
